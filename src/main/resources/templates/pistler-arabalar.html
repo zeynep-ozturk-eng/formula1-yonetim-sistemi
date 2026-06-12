@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>F1 — Pistler & Arabalar</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <link rel="stylesheet" th:href="@{/style-pist.css}">
+</head>
+<body>
+
+
+<nav class="f1-nav">
+    <div class="f1-logo">F1 <span>PRO</span></div>
+    <div class="f1-nav-links">
+        <a class="f1-nav-link" href="/dashboard">Ana Sayfa</a>
+        <a class="f1-nav-link" href="/pilotlar">Pilotlar</a>
+        <a class="f1-nav-link" href="/takimlar">Takımlar</a>
+        <a class="f1-nav-link active" href="/circuits">Pistler &amp; Arabalar</a>
+        <a class="f1-nav-link" href="/yarislar">Yarışlar</a>
+    </div>
+    <div class="f1-nav-admin-badge">
+        <span class="f1-admin-label">YÖNETİM PANELİ</span>
+        <div class="f1-live-badge"><div class="f1-live-dot"></div>2026</div>
+		<a sec:authorize="isAuthenticated()" href="/logout" class="btn-logout">Çıkış</a>
+    </div>
+	
+</nav>
+<div class="f1-admin-info-bar" th:if="${isAdmin}">
+	    Yönetici Görünümü — Bu sayfadaki veriler veritabanından gelmektedir, eklenip düzenlenebilir
+	</div>
+
+
+<div class="f1-hero">
+    <div>
+        <h1 class="f1-hero-title">Pistler & <em>Arabalar</em></h1>
+        <p class="f1-hero-sub">2026 Sezonu · 24 Pist · 11 Takım</p>
+    </div>
+</div>
+
+
+<div class="pa-tabs-wrap">
+    <div class="pa-tabs">
+        <button class="pa-tab active" onclick="switchTab('pistler')">
+            <span class="pa-tab-icon">🏁</span> Pistler
+            <span class="pa-tab-count" id="circuit-count">—</span>
+        </button>
+        <button class="pa-tab" onclick="switchTab('arabalar')">
+            <span class="pa-tab-icon">🏎️</span> Arabalar
+            <span class="pa-tab-count" id="car-count">—</span>
+        </button>
+    </div>
+    <div class="pa-search-wrap">
+        <input class="pa-search" type="text" id="search-input" placeholder="Ara..." oninput="filterCards()">
+    </div>
+</div>
+
+
+<div class="pa-grid" id="tab-pistler">
+    <div class="pa-loading">
+        <div class="f1-spinner"></div>
+        Pistler yükleniyor...
+    </div>
+</div>
+
+
+<div class="pa-grid" id="tab-arabalar" style="display:none">
+    <div class="pa-loading">
+        <div class="f1-spinner"></div>
+        Takımlar yükleniyor...
+    </div>
+</div>
+
+
+<footer class="f1-footer">
+    <span>F1 Yönetim Sistemi &mdash; Spring Boot &amp; Thymeleaf</span>
+    <span id="footer-time"></span>
+</footer>
+
+<script>
+
+const TEAM_DATA = {
+    'alpine':       { color:'#FF87BC', motor:'Renault E-Tech RE26',   sasi:'A526',          koltuk:2, base:'Enstone, UK' },
+    'aston_martin': { color:'#229971', motor:'Mercedes M16',           sasi:'AMR26',         koltuk:2, base:'Silverstone, UK' },
+    'audi':         { color:'#C00C27', motor:'Audi P26',               sasi:'C46',           koltuk:2, base:'Hinwil, Switzerland' },
+    'cadillac':     { color:'#CC0000', motor:'Ferrari 066/14',         sasi:'VCARB 02',      koltuk:2, base:'Faenza, Italy' },
+    'ferrari':      { color:'#E8002D', motor:'Ferrari 066/14',         sasi:'SF-26',         koltuk:2, base:'Maranello, Italy' },
+    'haas':         { color:'#B6BABD', motor:'Ferrari 066/14',         sasi:'VF-26',         koltuk:2, base:'Kannapolis, USA' },
+    'mclaren':      { color:'#FF8000', motor:'Mercedes M16',           sasi:'MCL40',         koltuk:2, base:'Woking, UK' },
+    'mercedes':     { color:'#27F4D2', motor:'Mercedes M16',           sasi:'W16',           koltuk:2, base:'Brackley, UK' },
+    'rb':           { color:'#6692FF', motor:'Honda RBPTH002',         sasi:'VCARB 02',      koltuk:2, base:'Faenza, Italy' },
+    'red_bull':     { color:'#3671C6', motor:'Honda RBPTH002',         sasi:'RB22',          koltuk:2, base:'Milton Keynes, UK' },
+    'williams':     { color:'#64C4FF', motor:'Mercedes M16',           sasi:'FW47',          koltuk:2, base:'Grove, UK' },
+};
+
+
+const CIRCUIT_DATA = {
+    'albert_park':  { uzunluk:'5.278 km', tur:58,  rekor:'1:20.235', rekor_pilot:'Charles Leclerc', tip:'Sokak/Yarı Kalıcı', viraj:16 },
+    'americas':     { uzunluk:'5.513 km', tur:56,  rekor:'1:36.169', rekor_pilot:'Carlos Sainz',    tip:'Kalıcı',           viraj:20 },
+    'bahrain':      { uzunluk:'5.412 km', tur:57,  rekor:'1:31.447', rekor_pilot:'Pedro de la Rosa', tip:'Kalıcı',          viraj:15 },
+    'baku':         { uzunluk:'6.003 km', tur:51,  rekor:'1:43.009', rekor_pilot:'Charles Leclerc', tip:'Sokak',            viraj:20 },
+    'catalunya':    { uzunluk:'4.657 km', tur:66,  rekor:'1:16.330', rekor_pilot:'Max Verstappen',  tip:'Kalıcı',           viraj:14 },
+    'hungaroring':  { uzunluk:'4.381 km', tur:70,  rekor:'1:16.627', rekor_pilot:'Lewis Hamilton',  tip:'Kalıcı',           viraj:14 },
+    'interlagos':   { uzunluk:'4.309 km', tur:71,  rekor:'1:10.540', rekor_pilot:'Rubens Barrichello', tip:'Kalıcı',        viraj:15 },
+    'jeddah':       { uzunluk:'6.174 km', tur:50,  rekor:'1:30.734', rekor_pilot:'Lewis Hamilton',  tip:'Sokak',            viraj:27 },
+    'losail':       { uzunluk:'5.380 km', tur:57,  rekor:'1:24.319', rekor_pilot:'Max Verstappen',  tip:'Kalıcı',           viraj:16 },
+    'madring':      { uzunluk:'5.476 km', tur:55,  rekor:'—',        rekor_pilot:'—',               tip:'Yeni Pist',        viraj:20 },
+    'marina_bay':   { uzunluk:'4.940 km', tur:62,  rekor:'1:35.867', rekor_pilot:'Lewis Hamilton',  tip:'Sokak',            viraj:23 },
+    'miami':        { uzunluk:'5.412 km', tur:57,  rekor:'1:29.708', rekor_pilot:'Max Verstappen',  tip:'Sokak/Yarı Kalıcı', viraj:19 },
+    'monaco':       { uzunluk:'3.337 km', tur:78,  rekor:'1:12.909', rekor_pilot:'Rubens Barrichello', tip:'Sokak',         viraj:19 },
+    'monza':        { uzunluk:'5.793 km', tur:53,  rekor:'1:21.046', rekor_pilot:'Rubens Barrichello', tip:'Kalıcı',        viraj:11 },
+    'red_bull_ring':{ uzunluk:'4.318 km', tur:71,  rekor:'1:05.619', rekor_pilot:'Carlos Sainz',    tip:'Kalıcı',           viraj:10 },
+    'rodriguez':    { uzunluk:'4.304 km', tur:71,  rekor:'1:17.774', rekor_pilot:'Valtteri Bottas', tip:'Kalıcı',           viraj:17 },
+    'shanghai':     { uzunluk:'5.451 km', tur:56,  rekor:'1:32.238', rekor_pilot:'Michael Schumacher', tip:'Kalıcı',        viraj:16 },
+    'silverstone':  { uzunluk:'5.891 km', tur:52,  rekor:'1:27.097', rekor_pilot:'Max Verstappen',  tip:'Kalıcı',           viraj:18 },
+    'spa':          { uzunluk:'7.004 km', tur:44,  rekor:'1:46.286', rekor_pilot:'Valtteri Bottas', tip:'Kalıcı',           viraj:19 },
+    'suzuka':       { uzunluk:'5.807 km', tur:53,  rekor:'1:30.983', rekor_pilot:'Kimi Räikkönen',  tip:'Kalıcı',           viraj:18 },
+    'vegas':        { uzunluk:'6.201 km', tur:50,  rekor:'1:35.490', rekor_pilot:'Carlos Sainz',    tip:'Sokak',            viraj:17 },
+    'villeneuve':   { uzunluk:'4.361 km', tur:70,  rekor:'1:13.078', rekor_pilot:'Valtteri Bottas', tip:'Yarı Kalıcı',      viraj:14 },
+    'yas_marina':   { uzunluk:'5.281 km', tur:58,  rekor:'1:26.103', rekor_pilot:'Max Verstappen',  tip:'Kalıcı',           viraj:16 },
+    'zandvoort':    { uzunluk:'4.259 km', tur:72,  rekor:'1:11.097', rekor_pilot:'Max Verstappen',  tip:'Kalıcı',           viraj:14 },
+};
+
+const COUNTRY_FLAGS = {
+    'Australia':'🇦🇺','USA':'🇺🇸','Bahrain':'🇧🇭','Azerbaijan':'🇦🇿','Spain':'🇪🇸',
+    'Hungary':'🇭🇺','Brazil':'🇧🇷','Saudi Arabia':'🇸🇦','Qatar':'🇶🇦','Singapore':'🇸🇬',
+    'Monaco':'🇲🇨','Italy':'🇮🇹','Austria':'🇦🇹','Mexico':'🇲🇽','China':'🇨🇳',
+    'UK':'🇬🇧','Belgium':'🇧🇪','Japan':'🇯🇵','Canada':'🇨🇦','UAE':'🇦🇪',
+    'Netherlands':'🇳🇱','France':'🇫🇷','Germany':'🇩🇪','American':'🇺🇸',
+    'British':'🇬🇧','Austrian':'🇦🇹','Italian':'🇮🇹','Swiss':'🇨🇭',
+};
+
+let allCircuits = [];
+let allCars = [];
+let activeTab = 'pistler';
+
+
+function switchTab(tab) {
+    activeTab = tab;
+    document.querySelectorAll('.pa-tab').forEach(t => t.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+    document.getElementById('tab-pistler').style.display = tab === 'pistler' ? 'grid' : 'none';
+    document.getElementById('tab-arabalar').style.display = tab === 'arabalar' ? 'grid' : 'none';
+    document.getElementById('search-input').value = '';
+    filterCards();
+}
+
+
+function filterCards() {
+    const q = document.getElementById('search-input').value.toLowerCase();
+    const cards = document.querySelectorAll(`#tab-${activeTab} .pa-card`);
+    cards.forEach(card => {
+        const text = card.dataset.search || '';
+        card.style.display = text.includes(q) ? '' : 'none';
+    });
+}
+
+
+function loadCircuits() {
+    axios.get('/api/external/circuits')
+        .then(res => {
+            allCircuits = res.data.MRData.CircuitTable.Circuits;
+            document.getElementById('circuit-count').textContent = allCircuits.length;
+            const grid = document.getElementById('tab-pistler');
+            grid.innerHTML = '';
+
+            allCircuits.forEach(c => {
+                const d = CIRCUIT_DATA[c.circuitId] || {};
+                const flag = COUNTRY_FLAGS[c.Location.country] || '🏁';
+                const img = `/images/circuit-${c.circuitId}.jpg`;
+                const tipClass = d.tip === 'Sokak' ? 'tip-sokak' : d.tip === 'Yeni Pist' ? 'tip-yeni' : 'tip-kalici';
+
+                grid.innerHTML += `
+                <div class="pa-card" data-search="${c.circuitName.toLowerCase()} ${c.Location.locality.toLowerCase()} ${c.Location.country.toLowerCase()}">
+                    <div class="pa-card-img">
+                        <img src="${img}" alt="${c.circuitName}"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <div class="pa-img-placeholder">
+                            <span>${flag}</span>
+                            <span>${c.Location.locality}</span>
+                        </div>
+                        <div class="pa-card-country">${flag} ${c.Location.country}</div>
+                        ${d.tip ? `<div class="pa-tip-badge ${tipClass}">${d.tip}</div>` : ''}
+                    </div>
+                    <div class="pa-card-body">
+                        <div class="pa-card-name">${c.circuitName}</div>
+                        <div class="pa-card-location">${c.Location.locality}</div>
+                        <div class="pa-card-stats">
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Uzunluk</span>
+                                <span class="pa-stat-val">${d.uzunluk || '—'}</span>
+                            </div>
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Tur</span>
+                                <span class="pa-stat-val">${d.tur || '—'}</span>
+                            </div>
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Viraj</span>
+                                <span class="pa-stat-val">${d.viraj || '—'}</span>
+                            </div>
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Tur Rekoru</span>
+                                <span class="pa-stat-val f1-red">${d.rekor || '—'}</span>
+                            </div>
+                        </div>
+                        ${d.rekor_pilot && d.rekor_pilot !== '—' ? `
+                        <div class="pa-record-pilot">
+                            <span class="pa-record-label">Rekor:</span>
+                            <span class="pa-record-name">${d.rekor_pilot}</span>
+                        </div>` : ''}
+                        <a href="${c.url}" target="_blank" class="pa-wiki-link">Wikipedia →</a>
+                    </div>
+                </div>`;
+            });
+        })
+        .catch(() => {
+            document.getElementById('tab-pistler').innerHTML = '<div class="f1-error">Pistler yüklenemedi</div>';
+        });
+}
+
+function loadCars() {
+    axios.get('/api/external/constructors')
+        .then(res => {
+            allCars = res.data.MRData.ConstructorTable.Constructors;
+            document.getElementById('car-count').textContent = allCars.length;
+            const grid = document.getElementById('tab-arabalar');
+            grid.innerHTML = '';
+
+            allCars.forEach(c => {
+                const d = TEAM_DATA[c.constructorId] || { color:'#888', motor:'—', sasi:'—', base:'—' };
+                const flag = COUNTRY_FLAGS[c.nationality] || '🏁';
+                const img = `/images/car-${c.constructorId}.jpg`;
+
+                grid.innerHTML += `
+                <div class="pa-card" data-search="${c.name.toLowerCase()} ${c.nationality.toLowerCase()}">
+                    <div class="pa-card-img" style="border-top:3px solid ${d.color}">
+                        <img src="${img}" alt="${c.name}"
+                             onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                        <div class="pa-img-placeholder" style="background:linear-gradient(135deg,#0e0e0e 0%,${d.color}22 100%)">
+                            <span style="font-size:36px">🏎️</span>
+                            <span style="color:${d.color};font-family:var(--font-display);font-size:14px;font-weight:700;letter-spacing:2px">${c.name.toUpperCase()}</span>
+                        </div>
+                        <div class="pa-card-country">${flag} ${c.nationality}</div>
+                    </div>
+                    <div class="pa-card-body">
+                        <div class="pa-card-name" style="color:${d.color}">${c.name}</div>
+                        <div class="pa-card-location">${d.base}</div>
+                        <div class="pa-card-stats">
+                            <div class="pa-stat" style="grid-column:1/-1">
+                                <span class="pa-stat-label">Şasi</span>
+                                <span class="pa-stat-val">${d.sasi}</span>
+                            </div>
+                            <div class="pa-stat" style="grid-column:1/-1">
+                                <span class="pa-stat-label">Motor</span>
+                                <span class="pa-stat-val">${d.motor}</span>
+                            </div>
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Uyruk</span>
+                                <span class="pa-stat-val">${c.nationality}</span>
+                            </div>
+                            <div class="pa-stat">
+                                <span class="pa-stat-label">Koltuk</span>
+                                <span class="pa-stat-val">${d.koltuk}</span>
+                            </div>
+                        </div>
+                        <a href="${c.url}" target="_blank" class="pa-wiki-link">Wikipedia →</a>
+                    </div>
+                </div>`;
+            });
+        })
+        .catch(() => {
+            document.getElementById('tab-arabalar').innerHTML = '<div class="f1-error">Takımlar yüklenemedi</div>';
+        });
+}
+
+function updateTime() {
+    document.getElementById('footer-time').textContent =
+        new Date().toLocaleString('tr-TR');
+}
+
+
+window.onload = function () {
+    loadCircuits();
+    loadCars();
+    updateTime();
+    setInterval(updateTime, 1000);
+};
+</script>
+
+</body>
+</html>

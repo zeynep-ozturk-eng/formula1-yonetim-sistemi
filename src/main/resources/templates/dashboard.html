@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>F1 Yönetim Paneli — Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+
+<nav class="f1-nav">
+    <div class="f1-logo">F1 <span>PRO</span></div>
+    <div class="f1-nav-links">
+        <a class="f1-nav-link active" href="/dashboard">Ana Sayfa</a>
+        <a class="f1-nav-link" href="/pilotlar">Pilotlar</a>
+        <a class="f1-nav-link" href="/takimlar">Takımlar</a>
+        <a class="f1-nav-link" href="/circuits">Pistler &amp; Arabalar</a>
+        <a class="f1-nav-link" href="/yarislar">Yarışlar</a>
+    </div>
+	
+	
+    <div class="f1-nav-admin-badge">
+        <span class="f1-admin-label">YÖNETİM PANELİ</span>
+        <div class="f1-live-badge"><div class="f1-live-dot"></div>2026</div>
+		<a sec:authorize="isAuthenticated()" href="/logout" class="btn-logout">Çıkış</a>
+    </div>
+</nav>
+
+<div class="f1-admin-info-bar" th:if="${isAdmin}">
+    Yönetici Görünümü — Pilot ve takım verileri bu panel üzerinden düzenlenebilir
+</div>
+
+
+<div class="f1-slider-wrap">
+    <div class="f1-slider-track">
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/car-redbull.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">car-redbull.jpg</div>
+            </div>			
+            <div class="f1-slide-label"><span class="slide-tag">ARAÇ</span> Red Bull RB22</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/circuit-monaco.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">circuit-monaco.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİST</span> Monaco · Monte Carlo</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/driver-norris.png" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">driver-norris.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİLOT</span> Lando Norris · #4</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/car-ferrari.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">car-ferrari.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">ARAÇ</span> Ferrari SF-26</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/circuit-silverstone.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">circuit-silverstone.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİST</span> Silverstone · İngiltere</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/driver-hamilton.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">driver-hamilton.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİLOT</span> Lewis Hamilton · #44</div>
+        </div>
+		
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/car-mercedes.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">car-mercedes.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">ARAÇ</span> Mercedes W16</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/circuit-monza.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">circuit-monza.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİST</span> Monza · İtalya</div>
+        </div>
+		
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/driver-verstappen.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">driver-verstappen.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİLOT</span> Max Verstappen · #1</div>
+        </div>
+		
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/car-mclaren.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">car-mclaren.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">ARAÇ</span> McLaren MCL40</div>
+        </div>
+		
+        <div class="f1-slide">
+            <div class="f1-slide-img">
+                <img src="/images/driver-leclerc.jpg" alt=""
+                     onerror="this.parentElement.classList.add('f1-slide-placeholder'); this.style.display='none'">
+                <div class="f1-placeholder-text">driver-leclerc.jpg</div>
+            </div>
+            <div class="f1-slide-label"><span class="slide-tag">PİLOT</span> Charles Leclerc · #16</div>
+        </div>
+    </div>
+</div>
+
+
+<div class="f1-hero">
+    <div>
+        <h1 class="f1-hero-title">F1 Veri <em>Yönetim Sistemi</em></h1>
+        <p class="f1-hero-sub">Canlı API Verileri &middot; Veritabanı Yönetimi &middot; Spring Boot &amp; Thymeleaf</p>
+    </div>
+    <div class="f1-hero-season">
+        <span class="f1-season-label">Sezon</span>
+        <span class="f1-season-year">2026</span>
+    </div>
+</div>
+
+<div class="f1-main">
+    <div class="f1-card">
+        <div class="f1-card-header">
+            <div class="f1-card-title">Pilotlar Puan Durumu</div>
+            <div class="f1-card-badge">Canlı · Jolpica API</div>
+        </div>
+		
+        <div id="standings-body">
+            <div class="f1-loading"><div class="f1-spinner"></div>Veriler yükleniyor...</div>
+        </div>
+    </div>
+
+    <div class="f1-card">
+        <div class="f1-card-header">
+            <div>
+                <div class="f1-card-title">Pist Hava Durumu</div>
+                <div id="session-info" class="f1-session-info">Yükleniyor...</div>
+            </div>
+			
+            <div class="f1-card-badge">Canlı · OpenF1 API</div>
+        </div>
+        <div id="weather-body">
+            <div class="f1-loading"><div class="f1-spinner"></div>Veriler yükleniyor...</div>
+        </div>
+    </div>
+</div>
+
+
+<div class="f1-news-row">
+    <div class="f1-card f1-news-card">
+        <div class="f1-card-header">
+            <div class="f1-card-title">🏆 Son Şampiyon</div>
+            <div class="f1-card-badge">2025</div>
+        </div>
+		
+		
+        <div class="f1-news-img-wrap">
+            <img src="/images/champion-2025.jpg" alt=""
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div class="f1-news-img-placeholder">champion-2025.jpg</div>
+        </div>
+        <div id="champion-body">
+            <div class="f1-loading"><div class="f1-spinner"></div>Yükleniyor...</div>
+        </div>
+    </div>
+
+    <div class="f1-card f1-news-card">
+        <div class="f1-card-header">
+            <div class="f1-card-title">🥇 Son Yarış Podyumu</div>
+            <div class="f1-card-badge">Canlı · Jolpica API</div>
+        </div>
+        <div class="f1-news-img-wrap">
+            <img id="lastrace-card-img" src="/images/last-race.jpg" alt=""
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div class="f1-news-img-placeholder">last-race.jpg</div>
+        </div>
+		
+        <div id="lastrace-body">
+            <div class="f1-loading"><div class="f1-spinner"></div>Yükleniyor...</div>
+        </div>
+    </div>
+
+	
+    <div class="f1-card f1-news-card">
+        <div class="f1-card-header">
+            <div class="f1-card-title">📍 Sıradaki Yarış</div>
+            <div class="f1-card-badge">Canlı · OpenF1 API</div>
+        </div>
+        <div class="f1-news-img-wrap">
+            <img id="nextrace-card-img" src="/images/circuit-catalunya.jpg" alt=""
+                 onerror="this.style.display='none'; this.nextElementSibling.style.display='flex'">
+            <div class="f1-news-img-placeholder"></div>
+        </div>
+        <div id="nextrace-body">
+            <div class="f1-loading"><div class="f1-spinner"></div>Yükleniyor...</div>
+        </div>
+    </div>
+</div>
+
+<footer class="f1-footer">
+    <span>F1 Veri Yönetim Sistemi &mdash; Spring Boot &amp; Thymeleaf &mdash; İstanbul Beykent Üniversitesi</span>
+    <span id="footer-time"></span>
+</footer>
+
+<script>
+    const TEAM_COLORS = {
+        'Red Bull':'#3671C6','Ferrari':'#E8002D','Mercedes':'#27F4D2',
+        'McLaren':'#FF8000','Aston Martin':'#229971','Alpine':'#FF87BC',
+        'Williams':'#64C4FF','Kick Sauber':'#52E252','RB':'#6692FF','Haas':'#B6BABD',
+    };
+    function getTeamColor(name) {
+        for (const [k,v] of Object.entries(TEAM_COLORS)) {
+            if (name && name.toLowerCase().includes(k.toLowerCase())) return v;
+        }
+        return '#888888';
+    }
+    function posStyle(p) {
+        if (p===1) return 'color:#E8C84A;';
+        if (p===2) return 'color:#C0C0C0;';
+        if (p===3) return 'color:#CD7F32;';
+        return 'color:rgba(255,255,255,0.4);';
+    }
+    function loadStandings() {
+        axios.get('/api/external/standings?year=2026')
+            .then(r => {
+                const drivers = r.data.MRData.StandingsTable.StandingsLists[0].DriverStandings;
+                const maxPts = parseFloat(drivers[0].points);
+                let html = `<table class="f1-standings-table"><thead><tr><th>#</th><th>Pilot</th><th>Takım</th><th class="pts-col">PTS</th></tr></thead><tbody>`;
+                drivers.forEach(item => {
+                    const pos = parseInt(item.position);
+                    const team = item.Constructors[0].name;
+                    const color = getTeamColor(team);
+                    const pct = Math.round((parseFloat(item.points)/maxPts)*80);
+                    html += `<tr class="standings-row"><td><span class="f1-pos" style="${posStyle(pos)}">${pos}</span></td>
+						<td><div class="f1-driver"><span class="driver-first">${item.Driver.givenName}</span>
+							<span class="driver-last">${item.Driver.familyName.toUpperCase()}</span></div><div class="pts-bar-wrap">
+								<div class="pts-bar" style="width:${pct}%;background:${color}"></div></div></td><td>
+									<span class="team-dot" style="background:${color}"></span><span class="team-name">${team}</span></td>
+									<td class="pts-col"><span class="f1-points">${item.points}</span></td></tr>`;
+                });
+                html += `</tbody></table>`;
+                document.getElementById('standings-body').innerHTML = html;
+            })
+            .catch(() => { document.getElementById('standings-body').innerHTML = '<div class="f1-error">API bağlantı hatası — Jolpica</div>'; });
+    }
+    function loadWeather() {
+        axios.get('/api/external/latest-session')
+            .then(res => {
+                const now = new Date();
+                const completed = res.data.filter(s => !s.is_cancelled && new Date(s.date_end) < now);
+                if (!completed.length) { document.getElementById('session-info').textContent = 'Henüz tamamlanan session yok'; document.getElementById('weather-body').innerHTML = 
+				'<div class="f1-error">Veri bulunamadı</div>'; return Promise.resolve(null); }
+                const latest = completed[completed.length-1];
+                const flag = countryCodeToFlag(latest.country_code);
+                document.getElementById('session-info').innerHTML = `${flag} <strong>${latest.circuit_short_name}</strong> &mdash; ${latest.location}, ${latest.country_name} 
+				<span class="session-type">${latest.session_name} &middot; ${latest.year}</span>`;
+                return axios.get('/api/external/weather?sessionKey='+latest.session_key);
+            })
+            .then(response => {
+                if (!response || !response.data) return;
+                const items = response.data.slice(0,5);
+                let html = '<div class="f1-weather-list">';
+                items.forEach(w => {
+                    const air = parseFloat(w.air_temperature), track = parseFloat(w.track_temperature);
+                    const time = new Date(w.date).toLocaleTimeString('tr-TR',{hour:'2-digit',minute:'2-digit'});
+                    const airClass = air>=30?'hot':air>=22?'warm':'cool';
+                    const trackClass = track>=40?'hot':track>=30?'warm':'cool';
+                    html += `<div class="f1-weather-card"><div class="weather-time">${time}</div>
+					<div class="weather-stats"><div class="weather-stat"><span class="ws-label">Hava</span>
+						<span class="ws-value ${airClass}">${air.toFixed(1)}°C</span></div>
+						<div class="weather-stat"><span class="ws-label">Pist</span><span class="ws-value ${trackClass}">${track.toFixed(1)}°C</span></div>
+						<div class="weather-stat"><span class="ws-label">Nem</span><span class="ws-value">${w.humidity}%</span></div>
+						<div class="weather-stat"><span class="ws-label">Rüzgar</span><span class="ws-value">${w.wind_speed} m/s</span></div></div></div>`;
+                });
+                html += '</div>';
+                document.getElementById('weather-body').innerHTML = html;
+            })
+            .catch(() => { document.getElementById('session-info').textContent = 'Pist bilgisi alınamadı'; document.getElementById('weather-body').innerHTML = '<div class="f1-error">Veri alınamadı — OpenF1</div>'; });
+    }
+    const CIRCUIT_IMG = {
+		'Melbourne':'/images/circuit-melbourne.jpg',
+		'Shanghai':'/images/circuit-shanghai.jpg',
+		'Suzuka':'/images/circuit-suzuka.jpg',
+		'Sakhir':'/images/circuit-bahrain.jpg',
+		'Jeddah':'/images/circuit-jeddah.jpg',
+		'Miami':'/images/circuit-miami.jpg',
+		'Montreal':'/images/circuit-villeneuve.jpg',
+		'Monte Carlo':'/images/circuit-monaco.jpg',
+		'Catalunya':'/images/circuit-catalunya.jpg',
+		'Spielberg':'/images/circuit-red_bull.jpg',
+		'Silverstone':'/images/circuit-silverstone.jpg',
+		'Spa-Francorchamps':'/images/circuit-spa.jpg',
+		'Hungaroring':'/images/circuit-hungaroring.jpg',
+		'Zandvoort':'/images/circuit-zandvoort.jpg',
+		'Monza':'/images/circuit-monza.jpg',
+		'Madring':'/images/circuit-madring.jpg',
+		'Baku':'/images/circuit-baku.jpg',
+		'Singapore':'/images/circuit-marina_bay.jpg',
+		'Austin':'/images/circuit-americas.jpg',
+		'Mexico City':'/images/circuit-rodriguez.jpg',
+		'Interlagos':'/images/circuit-brazil.jpg',
+		'Las Vegas':'/images/circuit-vegas.jpg',
+		'Lusail':'/images/circuit-losail.jpg',
+		'Yas Marina Circuit':'/images/circuit-yas_marina.jpg'};
+    function getCircuitImg(n) { for (const [k,v] of Object.entries(CIRCUIT_IMG)) { if (n&&n.toLowerCase().includes(k.toLowerCase())) return v; } return null; }
+    function setCardImg(imgEl,src) { if (!src) { 
+		imgEl.style.display='none'; 
+		imgEl.nextElementSibling.style.display='flex'; return; 
+	} imgEl.src=src; imgEl.onerror=()=>{ imgEl.style.display='none'; imgEl.nextElementSibling.style.display='flex'; }; }
+    function countryCodeToFlag(code) {
+        if (!code||code.length<2) return '';
+        const map={'SGP':'SG',
+		'GBR':'GB','GER':'DE',
+		'FRA':'FR','ITA':'IT',
+		'ESP':'ES','MON':'MC',
+		'BEL':'BE','AUT':'AT',
+		'NED':'NL','HUN':'HU',
+		'USA':'US','MEX':'MX',
+		'BRA':'BR','AUS':'AU',
+		'JPN':'JP','CHN':'CN',
+		'BHR':'BH','SAU':'SA',
+		'AZE':'AZ','CAN':'CA',
+		'UAE':'AE','QAT':'QA',
+		'MYS':'MY','ABU':'AE'};
+        const iso2=map[code]||code.slice(0,2);
+        return iso2.toUpperCase().replace(/./g,c=>String.fromCodePoint(0x1F1E6-65+c.charCodeAt(0)));
+    }
+    function updateTime() { document.getElementById('footer-time').textContent = new Date().toLocaleString('tr-TR'); }
+    function loadChampion() {
+        axios.get('/api/external/champion')
+            .then(res => {
+                const s=res.data.MRData.StandingsTable.StandingsLists[0].DriverStandings[0];
+                const d=s.Driver, t=s.Constructors[0], color=getTeamColor(t.name);
+                document.getElementById('champion-body').innerHTML = 
+				`<div class="f1-news-info"><div class="f1-news-number" style="color:${color}">${s.wins}</div><div class="f1-news-sublabel">Galibiyet</div>
+				<div class="f1-news-name">${d.givenName} <span style="color:${color}">${d.familyName.toUpperCase()}</span></div>
+				<div class="f1-news-meta"><span class="f1-news-tag" style="border-color:${color};color:${color}">${t.name}</span><span class="f1-news-tag">${s.points} PTS</span>
+					<span class="f1-news-tag">${d.nationality}</span></div></div>`;
+            })
+            .catch(() => { document.getElementById('champion-body').innerHTML = '<div class="f1-error">Veri alınamadı</div>'; });
+    }
+    function loadLastRace() {
+        axios.get('/api/external/last-race')
+            .then(res => {
+                const race=res.data.MRData.RaceTable.Races[0];
+                if (!race) { document.getElementById('lastrace-body').innerHTML = 
+				'<div class="f1-error">Henüz yarış yok</div>'; return; }
+                const top3=race.Results.slice(0,3), medals=['🥇','🥈','🥉'];
+                let html=`<div class="f1-news-info"><div class="f1-news-race-name">${race.raceName}</div>
+				<div class="f1-news-race-date">${new Date(race.date).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</div><div class="f1-podium">`;
+                top3.forEach((r,i)=>{ const color=getTeamColor(r.Constructor.name); html+=`<div class="f1-podium-item">
+					<div class="f1-podium-medal">${medals[i]}</div><div class="f1-podium-driver" style="border-left:3px solid ${color}">
+						<span class="f1-podium-name">${r.Driver.familyName.toUpperCase()}</span>
+						<span class="f1-podium-team">${r.Constructor.name}</span>
+						<span class="f1-podium-time">${i===0?r.Time?.time||'FL':'+'+( r.Time?.time||r.status)}</span></div></div>`; });
+                html+='</div></div>';
+                document.getElementById('lastrace-body').innerHTML = html;
+            })
+            .catch(() => { document.getElementById('lastrace-body').innerHTML = '<div class="f1-error">Veri alınamadı</div>'; });
+    }
+    function loadNextRace() {
+        axios.get('/api/external/latest-session')
+            .then(res => {
+                const now=new Date();
+                const next=res.data.find(s=>!s.is_cancelled&&s.session_type==='Race'&&s.session_name==='Race'&&new Date(s.date_start)>now);
+                if (!next) { document.getElementById('nextrace-body').innerHTML =
+				 '<div class="f1-error">Yaklaşan yarış bulunamadı</div>'; return; }
+                const flag=countryCodeToFlag(next.country_code);
+                const raceDate=new Date(next.date_start);
+                function updateCountdown() {
+                    const diff=raceDate-new Date();
+                    if (diff<=0) { document.getElementById('countdown').textContent='BAŞLADI!'; return; }
+                    const d=Math.floor(diff/86400000),h=Math.floor((diff%86400000)/3600000),m=Math.floor((diff%3600000)/60000),s=Math.floor((diff%60000)/1000);
+                    document.getElementById('countdown').innerHTML=
+					`<span>${d}<small>GÜN</small></span><span>${h}<small>SAAT</small></span>
+					<span>${m}<small>DAK</small></span><span>${s}<small>SN</small></span>`;
+                }
+                const nextImgEl=document.querySelector('#nextrace-card-img');
+                if (nextImgEl) setCardImg(nextImgEl,getCircuitImg(next.circuit_short_name));
+                document.getElementById('nextrace-body').innerHTML=
+				`<div class="f1-news-info"><div class="f1-next-flag">${flag}</div>
+				<div class="f1-news-name">${next.circuit_short_name}</div>
+				<div class="f1-news-race-date">${next.location}, ${next.country_name}</div>
+				<div class="f1-news-race-date">${raceDate.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}</div
+                <div class="f1-countdown" id="countdown"></div></div>`;
+                updateCountdown();
+                setInterval(updateCountdown,1000);
+            })
+            .catch(() => { document.getElementById('nextrace-body').innerHTML = '<div class="f1-error">Veri alınamadı</div>'; });
+    }
+    window.onload = function() {
+        loadStandings(); loadWeather(); loadChampion(); loadLastRace(); loadNextRace(); updateTime(); setInterval(updateTime,1000);
+    };
+</script>
+</body>
+</html>

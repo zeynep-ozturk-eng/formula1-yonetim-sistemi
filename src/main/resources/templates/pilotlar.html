@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Yönetim Paneli — Pilotlar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/style.css}">
+	<link rel="stylesheet" th:href="@{/pilot.css}">
+	
+</head>
+<body>
+
+
+<nav class="f1-nav">
+    <div class="f1-logo">F1 <span>PRO</span></div>
+    <div class="f1-nav-links">
+        <a class="f1-nav-link" href="/dashboard">Ana Sayfa</a>
+        <a class="f1-nav-link active" href="/pilotlar">Pilotlar</a>
+        <a class="f1-nav-link" href="/takimlar">Takımlar</a>
+        <a class="f1-nav-link" href="/circuits">Pistler &amp; Arabalar</a>
+        <a class="f1-nav-link" href="/yarislar">Yarışlar</a>
+    </div>
+	
+    <div class="f1-nav-admin-badge">
+        <span class="f1-admin-label">YÖNETİM PANELİ</span>
+        <div class="f1-live-badge"><div class="f1-live-dot"></div>2026</div>
+		<a sec:authorize="isAuthenticated()" href="/logout" class="btn-logout">Çıkış</a>
+    </div>
+</nav>
+
+
+<div class="f1-admin-info-bar" th:if="${isAdmin}">	
+    Yönetici Görünümü — Bu sayfadaki veriler veritabanından gelmektedir, eklenip düzenlenebilir
+</div>
+
+
+<div class="page-header">
+    <div class="header-stripe"></div>
+    <div class="header-ghost">26</div>
+ 
+    <div class="header-main">
+        <div class="header-left">
+			
+            <div class="eyebrow">2026 Sezonu</div>
+            <h1 class="page-title">F1<br><span class="highlight">Pilotlar</span></h1>
+            <p class="page-subtitle">Veritabanındaki F1 yarış pilotlarını yönetin</p>
+ 
+            <div class="header-stats">
+                <div class="hstat">
+                    <span class="hstat-num" th:text="${pilotlar != null ? pilotlar.size() : 0}">0</span>
+                    <span class="hstat-lbl">Pilot</span>
+                </div>
+                <div class="hstat">
+                    <span class="hstat-num">11</span>
+                    <span class="hstat-lbl">Takım</span>
+                </div>
+                <div class="hstat">
+                    <span class="hstat-num">24</span>
+                    <span class="hstat-lbl">Yarış</span>
+                </div>
+            </div>
+        </div>
+		
+ 
+		<button class="btn-add-pilot" onclick="openModal()" 
+				th:if="${isAdmin}">+ Pilot Ekle</button>
+    </div>
+ 
+    <div class="header-ticker">
+        <div class="ticker-track">
+            
+            <span class="ticker-item">Verstappen</span>
+            <span class="ticker-item">Hamilton</span>
+            <span class="ticker-item">Leclerc</span>
+            <span class="ticker-item">Norris</span>
+            <span class="ticker-item">Russell</span>
+            <span class="ticker-item">Piastri</span>
+            <span class="ticker-item">Alonso</span>
+            <span class="ticker-item">Sainz</span>
+            <span class="ticker-item">Perez</span>
+            <span class="ticker-item">Tsunoda</span>
+            <span class="ticker-item">Gasly</span>
+            <span class="ticker-item">Ocon</span>           
+            <span class="ticker-item">Verstappen</span>
+            <span class="ticker-item">Hamilton</span>
+            <span class="ticker-item">Leclerc</span>
+            <span class="ticker-item">Norris</span>
+            <span class="ticker-item">Russell</span>
+            <span class="ticker-item">Piastri</span>
+            <span class="ticker-item">Alonso</span>
+            <span class="ticker-item">Sainz</span>
+            <span class="ticker-item">Perez</span>
+            <span class="ticker-item">Tsunoda</span>
+            <span class="ticker-item">Gasly</span>
+            <span class="ticker-item">Ocon</span>
+        </div>
+    </div>
+</div>
+ 
+
+<div th:if="${successMessage}" class="alert alert-success">
+    <span>✓</span> <span th:text="${successMessage}"></span>
+</div>
+
+<div class="admin-section-note">
+    Kayıtlı pilot sayısı: <strong th:text="${pilotlar != null ? pilotlar.size() : 0}">0</strong> 
+</div>
+
+<div class="pilots-container">
+    <div class="pilots-grid" th:if="${pilotlar != null and !pilotlar.isEmpty()}">
+        <div class="pilot-card"
+             th:each="pilot : ${pilotlar}"
+             th:style="'--team-color:' + ${pilot.takimRengi != null ? pilot.takimRengi : '#e8002d'}">
+            <div class="card-number-bg" th:text="${pilot.yarisNumarasi != null ? pilot.yarisNumarasi : ''}"></div>
+            <div class="card-actions-overlay" th:if="${isAdmin}">
+               
+				 <button class="btn-edit"
+                        th:data-id="${pilot.id}" th:data-ad="${pilot.pilotAdi}"
+                        th:data-takim="${pilot.takim}" th:data-num="${pilot.yarisNumarasi}"
+                        th:data-ulke="${pilot.ulke}" th:data-puan="${pilot.toplamPuan}"
+                        th:data-sampiyonluk="${pilot.sampiyonlukSayisi}"
+                        th:data-resim="${pilot.pilotResmi}" th:data-renk="${pilot.takimRengi}"
+                        onclick="handleEditClick(this)">✎ Düzenle</button>
+               
+						 <a th:href="@{/pilotlar/sil/{id}(id=${pilot.id})}" class="btn-delete"
+                   onclick="return confirm('Bu pilotu silmek istediğinize emin misiniz?')">✕ Sil</a>
+            </div>
+           
+			 <div class="pilot-photo">
+                <div class="num-badge" th:text="${pilot.yarisNumarasi != null ? pilot.yarisNumarasi : '?'}">1</div>
+                <div class="flag-badge" th:text="${pilot.ulke != null ? pilot.ulke : ''}"></div>
+                <img th:if="${pilot.pilotResmi != null and pilot.pilotResmi != ''}" th:src="${pilot.pilotResmi}" alt="Pilot"/>
+                <div class="pilot-photo-placeholder" th:if="${pilot.pilotResmi == null || pilot.pilotResmi == ''}">👤</div>
+            </div>
+            
+			<div class="card-bar"></div>
+            <div class="card-info">
+                <div class="pilot-name" th:text="${pilot.pilotAdi}">Pilot Adı</div>
+                <div class="pilot-team" th:text="${pilot.takim != null ? pilot.takim : ''}"></div>
+                <div class="pilot-stats">
+                   
+					 <div class="stat">
+                        <span class="stat-val" th:text="${pilot.toplamPuan != null ? pilot.toplamPuan : 0}">0</span>
+                        <span class="stat-lbl">Puan</span>
+                    </div>
+                    <div class="stat" th:if="${pilot.sampiyonlukSayisi != null and pilot.sampiyonlukSayisi > 0}">
+                        <span class="stat-val champ-val" th:text="${pilot.sampiyonlukSayisi}">0</span>
+                        <span class="stat-lbl">Şamp.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty-state" th:if="${pilotlar == null or pilotlar.isEmpty()}">
+        <div class="empty-icon">🏁</div>
+        <h3>Henüz pilot eklenmedi</h3>
+        <p>İlk F1 pilotunu eklemek için butona tıklayın</p>
+        <button class="btn-add-pilot-empty" onclick="openModal()" th:if="${isAdmin}">+ Pilot Ekle</button>
+    </div>
+</div>
+
+
+<div id="addModal" class="modal-overlay" onclick="closeOnOverlay(event,'addModal')">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title-group"><div class="modal-num">01</div><h2>Yeni Pilot Ekle</h2></div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <form th:action="@{/pilotlar/ekle}" th:object="${yeniPilot}" method="post" class="modal-form">
+            <div class="form-row">
+                <div class="form-group"><label>Pilot Adı *</label>
+					<input type="text" name="pilotAdi" required placeholder="örn: Max Verstappen"/></div>
+                <div class="form-group"><label>Takım</label>
+					<input type="text" name="takim" placeholder="örn: Red Bull Racing"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Yarış Numarası</label>
+					<input type="number" name="yarisNumarasi" placeholder="örn: 1"/></div>
+                <div class="form-group"><label>Ülke</label>
+					<input type="text" name="ulke" placeholder="örn: NED"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Toplam Puan</label>
+					<input type="number" name="toplamPuan" value="0"/></div>
+                <div class="form-group"><label>Şampiyonluk Sayısı</label>
+					<input type="number" name="sampiyonlukSayisi" value="0"/></div>
+            </div>
+            <div class="form-section-title">Görsel &amp; Renk</div>
+            <div class="form-row single">
+                <div class="form-group"><label>Pilot Fotoğraf URL / Yolu</label>
+					<input type="text" name="pilotResmi" placeholder="/images/pilot-verstappen.png"/></div>
+            </div>
+            <div class="form-row single">
+                <div class="form-group">
+                    <label>Takım Rengi</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="colorPicker" value="#e8002d" oninput="document.getElementById('colorText').value=this.value"/>
+                        <input type="text" id="colorText" name="takimRengi" value="#e8002d" oninput="document.getElementById('colorPicker').value=this.value"/>
+                    </div>
+                </div>
+            </div>
+			<div class="modal-actions">
+			               <button type="button" class="btn-cancel" onclick="closeModal()">İptal</button>
+			               <button type="submit" class="btn-submit">Pilotu Ekle →</button>
+			      </div>
+        </form>
+    </div>
+</div>
+
+
+<div id="editModal" class="modal-overlay" onclick="closeOnOverlay(event,'editModal')">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title-group"><div class="modal-num">✎</div><h2>Pilotu Düzenle</h2></div>
+            <button class="modal-close" onclick="closeEditModal()">✕</button>
+        </div>
+        <form id="editForm" th:action="@{/pilotlar/ekle}" method="post" class="modal-form">
+            <input type="hidden" id="editId" name="id"/>
+            <div class="form-row">
+                <div class="form-group"><label>Pilot Adı *</label>
+					<input type="text" id="editAd" name="pilotAdi" required/></div>
+                <div class="form-group"><label>Takım</label>
+					<input type="text" id="editTakim" name="takim"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Yarış Numarası</label>
+					<input type="number" id="editNum" name="yarisNumarasi"/></div>
+                <div class="form-group"><label>Ülke</label><input type="text" id="editUlke" name="ulke"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Toplam Puan</label>
+					<input type="number" id="editPuan" name="toplamPuan"/></div>
+                <div class="form-group"><label>Şampiyonluk Sayısı</label>
+					<input type="number" id="editSamp" name="sampiyonlukSayisi"/></div>
+            </div>
+            <div class="form-section-title">Görsel &amp; Renk</div>
+            <div class="form-row single">
+                <div class="form-group"><label>Pilot Fotoğraf URL / Yolu</label>
+					<input type="text" id="editResim" name="pilotResmi" placeholder="/images/pilot.png"/></div>
+            </div>
+            <div class="form-row single">
+                <div class="form-group">
+                    <label>Takım Rengi</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="editColorPicker" oninput="document.getElementById('editColorText').value=this.value"/>
+                        <input type="text" id="editColorText" name="takimRengi" oninput="document.getElementById('editColorPicker').value=this.value"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeEditModal()">İptal</button>
+                <button type="submit" class="btn-submit">Güncelle →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+function openModal() { document.getElementById('addModal').classList.add('open'); document.body.style.overflow='hidden'; }
+function closeModal() { document.getElementById('addModal').classList.remove('open'); document.body.style.overflow=''; }
+function closeEditModal() { document.getElementById('editModal').classList.remove('open'); document.body.style.overflow=''; }
+function closeOnOverlay(e,id) { if (e.target===document.getElementById(id)) { document.getElementById(id).classList.remove('open'); document.body.style.overflow=''; } }
+function handleEditClick(btn) {
+    document.getElementById('editId').value    = btn.dataset.id||'';
+    document.getElementById('editAd').value    = btn.dataset.ad||'';
+    document.getElementById('editTakim').value = btn.dataset.takim||'';
+    document.getElementById('editNum').value   = btn.dataset.num||'';
+    document.getElementById('editUlke').value  = btn.dataset.ulke||'';
+    document.getElementById('editPuan').value  = btn.dataset.puan||'0';
+    document.getElementById('editSamp').value  = btn.dataset.sampiyonluk||'0';
+    document.getElementById('editResim').value = btn.dataset.resim||'';
+    const renk = btn.dataset.renk||'#e8002d';
+    document.getElementById('editColorPicker').value = renk;
+    document.getElementById('editColorText').value   = renk;
+    document.getElementById('editModal').classList.add('open');
+    document.body.style.overflow='hidden';
+}
+document.addEventListener('keydown', e => { if (e.key==='Escape') { closeModal(); closeEditModal(); } });
+</script>
+</body>
+</html>

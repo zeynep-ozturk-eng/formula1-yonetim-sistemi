@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="tr" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Yönetim Paneli — Takımlar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" th:href="@{/style.css}">
+    <link rel="stylesheet" th:href="@{/takim.css}">
+</head>
+<body>
+
+
+<nav class="f1-nav">
+    <div class="f1-logo">F1 <span>PRO</span></div>
+    <div class="f1-nav-links">
+        <a class="f1-nav-link" href="/dashboard">Ana Sayfa</a>
+        <a class="f1-nav-link" href="/pilotlar">Pilotlar</a>
+        <a class="f1-nav-link active" href="/takimlar">Takımlar</a>
+        <a class="f1-nav-link" href="/circuits">Pistler &amp; Arabalar</a>
+        <a class="f1-nav-link" href="/yarislar">Yarışlar</a>
+    </div>
+    <div class="f1-nav-admin-badge">
+        <span class="f1-admin-label">YÖNETİM PANELİ</span>
+        <div class="f1-live-badge"><div class="f1-live-dot"></div>2026</div>
+		<a sec:authorize="isAuthenticated()" href="/logout" class="btn-logout">Çıkış</a>
+    </div>
+</nav>
+
+
+<div class="f1-admin-info-bar" th:if="${isAdmin}">
+    Yönetici Görünümü — Bu sayfadaki veriler veritabanından gelmektedir, eklenip düzenlenebilir
+</div>
+
+
+<div class="page-header">
+    <div>
+        <div class="header-eyebrow">2026 Sezonu</div>
+        <h1 class="page-title">F1 Takımları <span class="year">2026</span></h1>
+        <p class="page-subtitle">Veritabanındaki F1 takımlarını yönetin</p>
+    </div>
+	<button th:if="${isAdmin}" class="btn-add-team" onclick="openModal()" >
+	    <span class="plus">+</span>
+	    <span>Yeni Takım Ekle</span>
+	</button>
+</div>
+
+
+<div th:if="${successMessage}" class="alert alert-success">
+    <span>✓</span> <span th:text="${successMessage}"></span>
+</div>
+
+
+<div class="teams-container">
+    <div class="teams-grid" th:if="${takimlar != null and !takimlar.isEmpty()}">
+        <div class="team-card"
+             th:each="team : ${takimlar}"
+             th:style="'--team-color:' + ${team.takimRengi != null ? team.takimRengi : '#e8002d'} + '; --team-color-dark:' + ${team.takimRengiKoyu != null ? team.takimRengiKoyu : '#9b0020'}">
+            <div class="card-tint"></div>
+            <div class="card-inner">
+                <div class="card-left">
+                    <div>
+                        <h2 class="team-name" th:text="${team.takimAdi}">Takım Adı</h2>
+                        <div class="team-patron" th:text="${team.takimPatronu != null ? team.takimPatronu : ''}"></div>
+                        <div class="drivers-list">
+                            <div class="driver-row" th:if="${team.surucu1 != null and team.surucu1 != ''}">
+                                <div class="driver-num">1</div>
+                                <span class="driver-name" th:text="${team.surucu1}">Sürücü 1</span>
+                            </div>
+                            <div class="driver-row" th:if="${team.surucu2 != null and team.surucu2 != ''}">
+                                <div class="driver-num">2</div>
+                                <span class="driver-name" th:text="${team.surucu2}">Sürücü 2</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-footer-info">
+                        <span class="engine-badge" th:text="${team.motor != null ? team.motor : 'F1 Motor'}">Motor</span>
+                        <div class="pts-badge"><th:block th:text="${team.toplamPuan}">0</th:block><span>PTS</span></div>
+                    </div>
+                </div>
+                <div class="card-right">
+                    <div class="car-img-wrap" th:if="${team.aracResmi != null and team.aracResmi != ''}">
+                        <img th:src="${team.aracResmi}" alt="F1 Aracı"/>
+                    </div>
+                    <div class="car-img-wrap car-placeholder-svg" th:if="${team.aracResmi == null || team.aracResmi == ''}">🏎️</div>
+                    <div class="card-actions-overlay" th:if="${isAdmin}">
+						
+                        <button class="btn-edit"
+                                th:data-id="${team.id}" th:data-adi="${team.takimAdi}"
+                                th:data-patron="${team.takimPatronu}" th:data-s1="${team.surucu1}"
+                                th:data-s2="${team.surucu2}" th:data-motor="${team.motor}"
+                                th:data-renk="${team.takimRengi}" th:data-koyu="${team.takimRengiKoyu}"
+                                th:data-resim="${team.aracResmi}" th:data-puan="${team.toplamPuan}"
+                                onclick="handleEditClick(this)">✎ Düzenle</button>
+                        <a th:href="@{/takimlar/sil/{id}(id=${team.id})}" class="btn-delete"
+                           onclick="return confirm('Bu takımı silmek istediğinize emin misiniz?')">✕ Sil</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="empty-state" th:if="${takimlar == null or takimlar.isEmpty()}">
+        <div class="empty-icon">🏎️</div>
+        <h3>Henüz takım eklenmedi</h3>
+
+        <button class="btn-add-team-empty" onclick="openModal()" th:if="${isAdmin}">+ Takım Ekle</button>
+    </div>
+</div>
+
+
+<div id="addModal" class="modal-overlay" onclick="closeOnOverlay(event, 'addModal')">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title-group"><div class="modal-stripe"></div><h2>Yeni Takım Ekle</h2></div>
+            <button class="modal-close" onclick="closeModal()">✕</button>
+        </div>
+        <form th:action="@{/takimlar/ekle}" th:object="${yeniTakim}" method="post" class="modal-form">
+            <div class="form-row">
+                <div class="form-group"><label>Takım Adı *</label><input type="text" name="takimAdi" required placeholder="örn: Ferrari"/></div>
+                <div class="form-group"><label>Takım Patronu</label><input type="text" name="takimPatronu" placeholder="örn: Fred Vasseur"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>1. Sürücü</label><input type="text" name="surucu1" placeholder="örn: Charles Leclerc"/></div>
+                <div class="form-group"><label>2. Sürücü</label><input type="text" name="surucu2" placeholder="örn: Lewis Hamilton"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Motor</label><input type="text" name="motor" placeholder="örn: Ferrari Power Unit"/></div>
+                <div class="form-group"><label>Toplam Puan</label><input type="number" name="toplamPuan" value="0"/></div>
+            </div>
+            <div class="form-row single">
+                <div class="form-group"><label>Araç Fotoğraf URL / Yolu</label><input type="text" name="aracResmi" placeholder="/images/car-mercedes.jpg"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Takım Rengi</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="colorPicker" value="#e8002d" oninput="document.getElementById('colorText').value=this.value"/>
+                        <input type="text" id="colorText" name="takimRengi" value="#e8002d" oninput="syncColorFromText()"/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Takım Rengi (Koyu)</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="colorPickerDark" value="#9b0020" oninput="document.getElementById('colorTextDark').value=this.value"/>
+                        <input type="text" id="colorTextDark" name="takimRengiKoyu" value="#9b0020" oninput="syncColorDarkFromText()"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeModal()">İptal</button>
+                <button type="submit" class="btn-submit">Takımı Ekle →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+
+<div id="editModal" class="modal-overlay" onclick="closeOnOverlay(event, 'editModal')">
+    <div class="modal">
+        <div class="modal-header">
+            <div class="modal-title-group"><div class="modal-stripe"></div><h2>Takımı Düzenle</h2></div>
+            <button class="modal-close" onclick="closeEditModal()">✕</button>
+        </div>
+        <form id="editForm" th:action="@{/takimlar/ekle}" method="post" class="modal-form">
+            <input type="hidden" id="editId" name="id"/>
+            <div class="form-row">
+                <div class="form-group"><label>Takım Adı *</label><input type="text" id="editName" name="takimAdi" required/></div>
+                <div class="form-group"><label>Takım Patronu</label><input type="text" id="editPatron" name="takimPatronu"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>1. Sürücü</label><input type="text" id="editS1" name="surucu1"/></div>
+                <div class="form-group"><label>2. Sürücü</label><input type="text" id="editS2" name="surucu2"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group"><label>Motor</label><input type="text" id="editMotor" name="motor"/></div>
+                <div class="form-group"><label>Toplam Puan</label><input type="number" id="editPuan" name="toplamPuan"/></div>
+            </div>
+            <div class="form-row single">
+                <div class="form-group"><label>Araç Fotoğraf URL / Yolu</label><input type="text" id="editAracResmi" name="aracResmi" placeholder="/images/car.png"/></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Takım Rengi</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="editColorPicker" oninput="document.getElementById('editColorText').value=this.value"/>
+                        <input type="text" id="editColorText" name="takimRengi" oninput="syncEditColorFromText()"/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Takım Rengi (Koyu)</label>
+                    <div class="color-picker-wrapper">
+                        <input type="color" id="editColorPickerDark" oninput="document.getElementById('editColorTextDark').value=this.value"/>
+                        <input type="text" id="editColorTextDark" name="takimRengiKoyu" oninput="syncEditColorDarkFromText()"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeEditModal()">İptal</button>
+                <button type="submit" class="btn-submit">Güncelle →</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:src="@{/takim.js}" defer></script>
+</body>
+</html>

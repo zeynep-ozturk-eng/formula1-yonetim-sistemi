@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>F1 Yönetim Sistemi — Yarış Takvimi</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;600;700;900&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+	<link rel="stylesheet" th:href="@{/style.css}">
+	<link rel="stylesheet" th:href="@{/yaris.css}">
+   
+</head>
+<body>
+
+	<nav class="f1-nav">
+	    <div class="f1-logo">F1 <span>PRO</span></div>
+	    <div class="f1-nav-links">
+	        <a class="f1-nav-link" href="/dashboard">Ana Sayfa</a>
+	        <a class="f1-nav-link" href="/pilotlar">Pilotlar</a>
+	        <a class="f1-nav-link" href="/takimlar">Takımlar</a>
+	        <a class="f1-nav-link" href="/circuits">Pistler &amp; Arabalar</a>
+	        <a class="f1-nav-link active" href="/yarislar">Yarışlar</a>
+	    </div>
+	    <div class="f1-nav-admin-badge">
+	        <span class="f1-admin-label">YÖNETİM PANELİ</span>
+	        <div class="f1-live-badge"><div class="f1-live-dot"></div>2026</div>
+			<a sec:authorize="isAuthenticated()" href="/logout" class="btn-logout">Çıkış</a>
+	    </div>
+	</nav>
+
+<div class="f1-admin-info-bar" th:if="${isAdmin}">
+	 Yönetici Görünümü — Bu sayfadaki veriler veritabanından gelmektedir, eklenip düzenlenebilir
+</div>
+
+<div class="page-header">
+    <div class="header-stripe"></div>
+    <svg class="header-bg-svg" viewBox="0 0 1440 280" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
+        <path d="M -40 200 Q 80 200 120 160 Q 160 120 220 120 L 380 120 Q 440 120 460 80 Q 480 40 540 40 L 680 40 Q 740 40 760 80 Q 780 120 840 140 L 960 140 Q 1020 140 1060 180 Q 1100 220 1160 220 L 1300 220 Q 1360 220 1400 180 L 1480 140" fill="none" stroke="rgba(225,6,0,0.12)" stroke-width="32" stroke-linecap="round"/>
+        <path d="M -40 200 Q 80 200 120 160 Q 160 120 220 120 L 380 120 Q 440 120 460 80 Q 480 40 540 40 L 680 40 Q 740 40 760 80 Q 780 120 840 140 L 960 140 Q 1020 140 1060 180 Q 1100 220 1160 220 L 1300 220 Q 1360 220 1400 180 L 1480 140" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" stroke-dasharray="8 6"/>
+        <path d="M -40 200 Q 80 200 120 160 Q 160 120 220 120 L 380 120 Q 440 120 460 80 Q 480 40 540 40 L 680 40 Q 740 40 760 80 Q 780 120 840 140 L 960 140 Q 1020 140 1060 180 Q 1100 220 1160 220 L 1300 220 Q 1360 220 1400 180 L 1480 140" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" stroke-dasharray="8 6" transform="translate(0,32)"/>
+        <line x1="220" y1="104" x2="220" y2="136" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+        <line x1="228" y1="104" x2="228" y2="136" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+        <line x1="236" y1="104" x2="236" y2="136" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+        <line x1="244" y1="104" x2="244" y2="136" stroke="rgba(255,255,255,0.08)" stroke-width="1.5"/>
+        <line x1="252" y1="104" x2="252" y2="136" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+        <rect x="540" y="24" width="140" height="4" rx="2" fill="rgba(225,6,0,0.3)"/>
+        <text x="540" y="18" fill="rgba(225,6,0,0.4)" font-family="'Barlow Condensed',sans-serif" font-size="9" font-weight="700" letter-spacing="2">DRS</text>
+        <circle cx="380" cy="120" r="4" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+        <circle cx="840" cy="140" r="4" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+        <circle cx="1160" cy="220" r="4" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="1.5"/>
+        <ellipse cx="1200" cy="60" rx="300" ry="180" fill="rgba(225,6,0,0.05)"/>
+    </svg>
+    <div class="header-ghost">GP</div>
+    <div class="header-main">
+        <div class="header-left">
+            <div class="eyebrow">2026 Sezonu</div>
+            <h1 class="page-title">Yarış<br><span class="highlight">Takvimi</span></h1>
+            <p class="page-subtitle">2026 sezonuna ait Grand Prix yarışlarını planlayın ve yönetin</p>
+            <div class="header-stats">
+                <div class="hstat">
+                    <span class="hstat-num" th:text="${yarislar != null ? yarislar.size() : 0}">0</span>
+                    <span class="hstat-lbl">Toplam</span>
+                </div>
+                <div class="hstat">
+                    <span class="hstat-num" th:text="${tamamlananSayisi != null ? tamamlananSayisi : 0}">0</span>
+                    <span class="hstat-lbl">Tamamlandı</span>
+                </div>
+                <div class="hstat">
+                    <span class="hstat-num accent">2026</span>
+                    <span class="hstat-lbl">Sezon</span>
+                </div>
+            </div>
+        </div>
+    
+		<button th:if="${isAdmin}" class="btn-add-race" onclick="resetForm()">
+			   + Grand Prix Ekle</button>
+    </div>
+
+<div th:if="${successMessage}" class="alert alert-success">
+    <span>✓</span> <span th:text="${successMessage}"></span>
+</div>
+
+<div class="admin-section-note" th:if="${isAdmin}">
+    Toplam yarış: <strong th:text="${yarislar != null ? yarislar.size() : 0}">0</strong>
+    &nbsp;·&nbsp; Düzenle butonuyla yarışı güncelleyebilir, durum değiştirebilirsiniz
+</div>
+
+
+<div th:class="${isAdmin} ? 'races-layout' : 'races-layout no-form'">
+
+   
+    <div class="form-panel" id="formPanel" th:if="${isAdmin}">
+        <div class="form-panel-header">
+            <div class="form-panel-icon" id="formIcon">01</div>
+            <span class="form-panel-title" id="formTitle">Yeni Grand Prix</span>
+        </div>
+        <div class="edit-banner" id="editBanner">Düzenleme modu — aşağıdaki bilgileri güncelleyin</div>
+        <form th:action="@{/yarislar/ekle}" th:object="${yeniYaris}" method="POST" id="raceForm">
+            <input type="hidden" name="id" id="fieldId"/>
+            <div class="form-group">
+                <label>Grand Prix Adı *</label>
+                <input type="text" name="ad" id="fieldAd" required placeholder="örn: Monaco GP"/>
+            </div>
+            <div class="form-group">
+                <label>Tur Sayısı *</label>
+                <input type="number" name="turSayisi" id="fieldTur" required placeholder="örn: 78"/>
+            </div>
+            <div class="form-group">
+                <label>Mesafe (km)</label>
+				<input type="number" name="mesafeKm" id="fieldKm"
+				       placeholder="örn: 260.5" step="0.0001"/>
+            </div>
+			<div class="form-group">
+			    <label>Yarış Tarihi</label>
+			    <input type="date" name="tarihi" id="fieldTarihi"/>
+			</div>
+            <div class="form-group">
+                <label>Durum</label>
+                <select name="durum" id="fieldDurum">
+                    <option value="PLANLANMIS">Planlandı</option>
+                    <option value="TAMAMLANDI">Tamamlandı</option>
+                </select>
+            </div>
+            <div class="form-hint" id="formHint">
+                Yarış eklendikten sonra tabloda görünecek ve düzenlenebilecektir.
+            </div>
+            <button type="submit" class="btn-submit-race" id="btnSubmit">Takvime Ekle →</button>
+            <button type="button" class="btn-cancel-edit" id="btnCancel" onclick="resetForm()">İptal</button>
+        </form>
+    </div>
+
+   
+    <div class="table-panel">
+        <div class="table-panel-header">
+            <span class="table-panel-title">Grand Prix Listesi</span>
+            <span class="count-badge" th:text="${yarislar != null ? yarislar.size() : 0} + ' Yarış'">0 Yarış</span>
+        </div>
+        <table class="race-table">
+            <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Grand Prix</th>
+                    <th>Tur</th>
+                    <th>Mesafe</th>
+					<th>Tarih</th>
+                    <th>Durum</th>
+                    
+                    <th th:if="${isAdmin}"></th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="yaris, iterStat : ${yarislar}">
+                    <td class="td-id" th:text="${iterStat.count}">1</td>
+                    <td>
+                        <div class="race-name-cell">
+                            <span class="race-name" th:text="${yaris.ad}">Grand Prix</span>
+                            <span class="race-sub">2026 Sezonu</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="laps-cell">
+                            <span class="laps-num" th:text="${yaris.turSayisi}">0</span>
+                            <span class="laps-unit">Tur</span>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="laps-cell">
+                            <span class="laps-num" th:text="${yaris.mesafeKm != null ? yaris.mesafeKm : '—'}">—</span>
+                            <span class="laps-unit" th:if="${yaris.mesafeKm != null}">km</span>
+                        </div>
+                    </td>
+					<td>
+					    <span th:if="${yaris.tarihi != null}"
+					          th:text="${#temporals.format(yaris.tarihi, 'dd MMM yyyy')}">—</span>
+					    <span th:if="${yaris.tarihi == null}" style="color:var(--muted)">—</span>
+					</td>
+                    <td>
+                        <span class="status-badge status-done"
+                              th:if="${yaris.durum != null and yaris.durum == 'TAMAMLANDI'}">
+                            <span class="status-dot"></span>Tamamlandı
+                        </span>
+                        <span class="status-badge status-planned"
+                              th:if="${yaris.durum == null or yaris.durum != 'TAMAMLANDI'}">
+                            <span class="status-dot"></span>Planlandı
+                        </span>
+                    </td>
+                    
+					<td th:if="${isAdmin}">
+					    <div class="td-actions">
+					        <button class="btn-edit-race"
+					            th:data-id="${yaris.id}"
+					            th:data-ad="${yaris.ad}"
+					            th:data-tur="${yaris.turSayisi}"
+					            th:data-km="${yaris.mesafeKm}"
+					            th:data-tarihi="${yaris.tarihi}"
+					            th:data-durum="${yaris.durum}"
+					            onclick="handleEdit(this)">✎ Düzenle</button>
+					        <a th:href="@{/yarislar/sil/{id}(id=${yaris.id})}"
+					           class="btn-delete-race"
+					           onclick="return confirm('Bu yarışı silmek istediğinize emin misiniz?')">✕ Sil</a>
+					    </div>
+					</td>
+                </tr>
+                <tr th:if="${yarislar == null or #lists.isEmpty(yarislar)}" class="empty-row">
+                    <td colspan="6">
+                        <div class="empty-icon">🏁</div>
+                        <div class="empty-label">Henüz yarış eklenmedi</div>
+                        <div class="empty-sub">Sol panelden ilk Grand Prix'yi takvime ekleyin</div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script>
+
+function handleEdit(btn) {
+    var id    = btn.dataset.id    || '';
+    var ad    = btn.dataset.ad    || '';
+    var tur   = btn.dataset.tur   || '';
+    var km    = btn.dataset.km    || '';
+    var durum = btn.dataset.durum || 'PLANLANMIS';
+	var tarihi = btn.dataset.tarihi || '';
+
+    document.getElementById('fieldId').value   = id;
+    document.getElementById('fieldAd').value   = ad;
+    document.getElementById('fieldTur').value  = tur;
+    document.getElementById('fieldKm').value   = km !== 'null' ? km : '';
+	document.getElementById('fieldTarihi').value = tarihi !== 'null' ? tarihi : '';
+    document.getElementById('fieldDurum').value = durum;
+
+    document.getElementById('formIcon').textContent    = '✎';
+    document.getElementById('formTitle').textContent   = 'Yarışı Düzenle';
+    document.getElementById('formHint').textContent    = 'Bilgileri güncelledikten sonra Kaydet\'e tıklayın.';
+    document.getElementById('btnSubmit').textContent   = 'Güncelle →';
+    document.getElementById('btnSubmit').classList.add('edit-mode');
+    document.getElementById('btnCancel').classList.add('visible');
+    document.getElementById('editBanner').classList.add('visible');
+    document.getElementById('formPanel').classList.add('edit-highlight');
+
+    document.getElementById('formPanel').scrollIntoView({behavior: 'smooth'});
+}
+
+function resetForm() {
+    document.getElementById('fieldId').value   = '';
+    document.getElementById('fieldAd').value   = '';
+    document.getElementById('fieldTur').value  = '';
+    document.getElementById('fieldKm').value   = '';
+	document.getElementById('fieldTarihi').value = '';
+    document.getElementById('fieldDurum').value = 'PLANLANMIS';
+
+    document.getElementById('formIcon').textContent   = '01';
+    document.getElementById('formTitle').textContent  = 'Yeni Grand Prix';
+    document.getElementById('formHint').textContent   = 'Yarış eklendikten sonra tabloda görünecek ve düzenlenebilecektir.';
+    document.getElementById('btnSubmit').textContent  = 'Takvime Ekle →';
+    document.getElementById('btnSubmit').classList.remove('edit-mode');
+    document.getElementById('btnCancel').classList.remove('visible');
+    document.getElementById('editBanner').classList.remove('visible');
+    document.getElementById('formPanel').classList.remove('edit-highlight');
+
+    document.getElementById('formPanel').scrollIntoView({behavior: 'smooth'});
+}
+</script>
+</body>
+</html>
